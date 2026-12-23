@@ -523,7 +523,6 @@ const lb=document.createElement('button');lb.textContent='كل الحركات';l
 lb.onclick=()=>demo++;lb.ondblclick=()=>{demo=-1;lb.textContent='كل الحركات'};document.body.appendChild(lb);
 // عشب على أطراف الملعب
 const L=new T.GLTFLoader(),put=(file,list)=>L.load(''+file,g=>{for(const[x,z,s]of list){const q=g.scene.clone();q.position.set(x,0,z);q.scale.setScalar(s);q.rotation.y=R()*6;sc.add(q)}});
-const gl=[];for(let i=-52;i<=52;i+=2.5)gl.push([i,35.8+R(),.8],[i,-35.8-R(),.8]);put('Grass_Common_Short.gltf',gl);
 // ظلال أنعم وأدق
 rd.shadowMap.type=T.PCFSoftShadowMap;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}
 const R1=new T.Quaternion(),W=new T.Quaternion(),ax=new T.Vector3();
@@ -548,12 +547,27 @@ fetch('ball.json').then(r=>r.json()).then(j=>{
  new T.TextureLoader().load('ball.jpg',t=>{t.anisotropy=4;ball.geometry=g;const x=n=>new T.TextureLoader().load(''+n);ball.material=new T.MeshStandardMaterial({map:t,normalMap:x('ball_n.jpg'),roughnessMap:x('ball_r.jpg'),roughness:1});ball.children.forEach(c=>c.visible=false)})}).catch(e=>console.warn(e));
 </script>
 <script>
-// محيط الملعب: صورة Orlando Stadium بزاوية 360 درجة، نهاري
+// ملعب Orlando هو أرض ومحيط اللعبة: صورة 360 مسقطة على أرضية ومدرجات بأبعاد الملعب
 new T.TextureLoader().load('stadium.jpg',t=>{
- t.mapping=T.EquirectangularReflectionMapping;sc.background=t;sc.fog=null;
- sun.color.set('#fff6e8');sun.intensity=1.1;
- // نخفي المدرجات القديمة المرسومة حتى تبين الصورة
- sc.children.forEach(o=>{if(o.isMesh&&o.material.map===crowd)o.visible=false});
+ t.wrapS=T.RepeatWrapping;t.generateMipmaps=false;t.minFilter=T.LinearFilter;
+ const g=new T.SphereGeometry(1,96,64),P=g.attributes.position;
+ for(let i=0;i<P.count;i++){const y=P.getY(i);P.setXYZ(i,P.getX(i)*66,y<0?-.05:y*45,P.getZ(i)*46)}
+ const dome=new T.Mesh(g,new T.ShaderMaterial({side:T.BackSide,uniforms:{m:{value:t}},
+  vertexShader:'varying vec3 w;void main(){w=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform sampler2D m;varying vec3 w;void main(){vec3 d=normalize(w-vec3(0.,1.7,0.));gl_FragColor=texture2D(m,vec2(atan(d.z,d.x)/6.2831853+.75,asin(d.y)/3.1415927+.5));}'}));
+ dome.frustumCulled=false;sc.add(dome);sc.fog=null;
+ // نشيل المدرجات والإعلانات والأعمدة المرسومة القديمة
+ sc.children.forEach(o=>{const m=o.isMesh&&o.material;if(m&&(m.map===crowd||m.map===ad||m===pole||m===lamp))o.visible=false});
+ // عشب طبيعي بنفس ألوان عشب الملعب بالصورة
+ const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');
+ for(let i=0;i<8;i++){x.fillStyle=i%2?'#5c7a30':'#668636';x.fillRect(i*64,0,64,512)}
+ for(let i=0;i<40000;i++){x.fillStyle=['#46621f55','#89a64c55','#6b5a3230'][R()*3|0];x.fillRect(R()*512,R()*512,1.5,2+R()*3)}
+ const gr=new T.CanvasTexture(c);gr.wrapS=gr.wrapT=T.RepeatWrapping;gr.repeat.set(2.75,1);gr.anisotropy=8;
+ const pitch=sc.children.find(o=>o.isMesh&&o.geometry.parameters&&o.geometry.parameters.width==124);
+ if(pitch)pitch.material=new T.MeshLambertMaterial({map:gr});
+ // إضاءة نهار طبيعية وبدون فلتر الرسم
+ sc.children.forEach(o=>{if(o.isHemisphereLight)o.intensity=.6;else if(o.isDirectionalLight&&o!==sun)o.intensity=.15});
+ sun.color.set('#fff6e8');sun.intensity=.65;S.art=false;
 });
 </script>
 </body></html>
