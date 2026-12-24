@@ -324,7 +324,7 @@ function build(mode){for(const p of pl){sc.remove(p.g);kill(p.g)}pl.length=0;con
  for(const t of[0,1])F.forEach(([x,z],i)=>{const c=dm?null:t==0&&i==0?'p1':(mode=='co'&&t==0&&i==10)||(mode=='vs'&&t==1&&i==0)?'p2':null,lk=c=='p1'?ME:rl(),o={...lk,...KIT[t],n:[9,1,2,4,5,3,7,8,6,11,10][i]};if(i==1)o.k=t?'#222222':'#e8d21d';
   const g=mk(o),bf=o.w-1;pl.push({t,slot:i==1?2:i?1:0,c,g,sk:lk.sk,w:o.w,h:o.h,sf:(1-.25*bf)*(1-.12*(o.h-1.85)),pw:1+.6*bf,x:0,z:0,vx:0,vz:0,fx:t?-1:1,fz:0,lock:0,chg:0,st:1,tk:0,sk2:0,cd:0,kick:0,sl:0,hx:x*(t?-1:1),hz:z});sc.add(g)});
  G={mode,t:dm?1e9:240,sc:[0,0],frz:0,over:0,goal:0,msg:''};ko()}
-function ko(){for(const p of pl){p.x=p.hx;p.z=p.hz;p.vx=p.vz=0;p.fx=p.t?-1:1;p.fz=0;p.lock=0;p.chg=0}Object.assign(B,{x:0,y:.3,z:0,vx:0,vy:0,vz:0,own:null});G.frz=1.2;G.msg='استعد'}
+function ko(){for(const p of pl){p.x=p.hx;p.z=p.hz;p.vx=p.vz=0;p.fx=p.t?-1:1;p.fz=0;p.lock=0;p.chg=0;p.think=0;p.move=false;p.run=0;p.tposs=null}G.poss=null;Object.assign(B,{x:0,y:.3,z:0,vx:0,vy:0,vz:0,own:null});G.frz=1.2;G.msg='استعد'}
 function goal(t){G.goal=1;G.gt=t;G.sc[t]++;G.msg='هدف! ⚽';G.frz=2.4;bp(520,.5,.4);bp(660,.6,.3)}
 const ts=t=>(t/60|0)+':'+String(t%60|0).padStart(2,'0');
 function fin(){G.over=1;const[a,b]=G.sc;$('#rt').textContent=`${a} - ${b}  ${a>b?'الأخضر فاز 🏆':a<b?'البرتقالي فاز 🏆':'تعادل 🤝'}`;bp(800,.8,.4,'square');show('r')}
@@ -338,19 +338,46 @@ function pass(p,t){let mt=t;if(!mt){let bs=-9;for(const q of pl)if(q!==p&&q.t==p
  let dx=p.fx,dz=p.fz,m=15;if(mt){dx=mt.x+mt.vx*.4-p.x;dz=mt.z+mt.vz*.4-p.z;m=H(dx,dz)||1;dx/=m;dz/=m}
  const a=Math.atan2(dx,dz)+(R()-.5)*2*(10-p.sk.pass)*.01,s=cl(m*.9+8,9,28);hit(p,Math.sin(a)*s,Math.cos(a)*s,1)}
 function inp(c){const k=keys;return c=='p1'?{mx:(k.KeyD?1:0)-(k.KeyA?1:0)+joy.x,mz:(k.KeyS?1:0)-(k.KeyW?1:0)+joy.z,sh:k.Space||btn.sh,ps:k.KeyE||btn.ps,sk:k.KeyQ||btn.sk,sp:k.ShiftLeft||btn.sp}:{mx:(k.ArrowRight?1:0)-(k.ArrowLeft?1:0)+joy2.x,mz:(k.ArrowDown?1:0)-(k.ArrowUp?1:0)+joy2.z,sh:k.Enter||btn2.sh,ps:k.Period||btn2.ps,sk:k.Slash||btn2.sk,sp:k.ShiftRight||btn2.sp}}
+// ===== لعب جماعي طبيعي: كل لاعب إله مركز ودور وقرار بوقته =====
+function spot(p,fw){ // مكان اللاعب حسب دوره (u = المسافة باتجاه هجوم فريقه)
+ const bu=B.x*fw,hu=p.hx*fw,role=hu<-30?0:hu<-15?1:2,att=G.poss==p.t,wide=Math.abs(p.hz)>15;
+ let u,z;
+ if(att){u=role==0?cl(bu*.55-22+(wide?9:0),-42,14):role==1?cl(bu*.75-3+(wide?5:0),-30,32):cl(Math.max(bu+11,6),-4,42);
+  z=wide?p.hz*1.18:p.hz+B.z*.18;
+  if(p.run>0){u=cl(u+11,-42,46);z=z*.65}}
+ else{u=role==0?cl(bu*.55-22,-45,-4):role==1?cl(bu*.65-9,-36,20):cl(bu*.4+5,-12,28);
+  z=p.hz*(role==2?.8:.7)+B.z*(role==2?.15:.3);
+  if(role<2){let o=null,od=14;for(const q of pl)if(q.t!=p.t&&q.slot<2&&q!==B.own){const d=H(q.x*fw-u,q.z-z);if(d<od){od=d;o=q}}
+   if(o){u=u*.3+(o.x*fw-1.8)*.7;z=z*.3+o.z*.7}}}
+ return[u*fw,z]}
 function ai(p,dt){
- const fw=p.t?-1:1,gx=fw*52.5,d=H(B.x-p.x,B.z-p.z),ow=B.own,r={};let tx,tz,ch=null;
- if(p.slot==2){tx=p.hx+fw*1.3;tz=cl(B.z*.4,-3,3);if(!ow&&H(B.x-p.hx,B.z)<14){tx=B.x;tz=B.z}if(ow===p)r.shr=1}
- else{let bd=1e9;for(const q of pl)if(q.t==p.t&&q.slot<2){const e=H(B.x-q.x,B.z-q.z);if(e<bd){bd=e;ch=q}}
-  if(ow&&ow.t==p.t){
-   if(ow===p){tx=gx;tz=0;
-    if(H(gx-p.x,p.z)<22&&R()<dt*2.5)r.shr=1;
-    else if(R()<dt*.5){let b=null,bs=0;for(const q of pl)if(q!==p&&q.t==p.t&&q.slot<2){const v=(q.x-p.x)*fw;if(v>bs&&v<28){bs=v;b=q}}if(b)r.pst=b}
-    else for(const q of pl)if(q.t!=p.t&&H(q.x-p.x,q.z-p.z)<2.5){tz=p.z+(p.z>q.z?1:-1)*6;if(R()<dt*1.2)r.skl=1}
-   }else{tx=cl(p.hx+B.x*.6+fw*14,-48,48);tz=p.hz}
-  }else if(ch===p){tx=B.x+B.vx*.25;tz=B.z+B.vz*.25;if(ow&&d<1.4&&R()<dt*3)r.tkl=1}
-  else{tx=p.hx*.65+B.x*.45;tz=p.hz*.85+B.z*.15}}
- const dx=tx-p.x,dz=tz-p.z,m=H(dx,dz)||1,k=Math.min(1,m/2);r.mx=dx/m*k;r.mz=dz/m*k;r.sp=m>6;return r}
+ const fw=p.t?-1:1,gx=fw*52.5,d=H(B.x-p.x,B.z-p.z),ow=B.own,r={};
+ const go=(x,z,pace)=>{const dx=x-p.x,dz=z-p.z,m=H(dx,dz)||1,k=Math.min(1,m/2)*pace;r.mx=dx/m*k;r.mz=dz/m*k;r.sp=pace>=1&&m>6;return r};
+ if(ow)G.poss=ow.t;else if(G.held)G.poss=G.held.t;
+ if(p.slot==2){let tx=p.hx+fw*1.3,tz=cl(B.z*.4,-3,3);if(!ow&&H(B.x-p.hx,B.z)<14){tx=B.x;tz=B.z}if(ow===p)r.shr=1;return go(tx,tz,1)}
+ let ch=null,c2=null,bd=1e9,b2=1e9;
+ for(const q of pl)if(q.t==p.t&&q.slot<2&&!(ow&&ow.t!=p.t&&q.c)){const e=H(B.x-q.x,B.z-q.z);if(e<bd){c2=ch;b2=bd;ch=q;bd=e}else if(e<b2){c2=q;b2=e}}
+ if(ow===p){let tx=gx,tz=cl(p.z*.6,-12,12);
+  if(H(gx-p.x,p.z)<22&&R()<dt*2.5)r.shr=1;
+  else if(R()<dt*.6){let b=null,bs=0;for(const q of pl)if(q!==p&&q.t==p.t&&q.slot<2){const v=(q.x-p.x)*fw,open=Math.min(...pl.filter(e=>e.t!=p.t).map(e=>H(e.x-q.x,e.z-q.z))),s=v*.5+Math.min(open,9)*2;if(v>-6&&H(q.x-p.x,q.z-p.z)<30&&s>bs){bs=s;b=q}}if(b)r.pst=b}
+  else for(const q of pl)if(q.t!=p.t&&H(q.x-p.x,q.z-p.z)<2.5){tz=p.z+(p.z>q.z?1:-1)*6;if(R()<dt*1.2)r.skl=1}
+  return go(tx,tz,1)}
+ if(ch===p&&!(ow&&ow.t==p.t)){if(ow&&d<1.4&&R()<dt*3)r.tkl=1;return go(B.x+B.vx*.25,B.z+B.vz*.25,1)}
+ // الباقين: كل واحد يقرر كل شوية، مو الكل بنفس اللحظة
+ p.run-=dt;p.think-=dt;
+ if(!(p.think>0)||p.tposs!==G.poss){const swap=p.tposs!==G.poss;p.tposs=G.poss;p.think=(swap?.15:.8)+R()*(swap?.8:1.4);if(G.poss!=p.t&&B.x*fw<0)p.think*=.45;
+  if(G.poss==p.t&&p.hx*fw>-24&&!(p.run>0)&&R()<.14)p.run=1.6+R()*1.4;
+  let[tx,tz]=spot(p,fw);tx+=(R()-.5)*4;tz+=(R()-.5)*4;
+  // لاعبين قريبين يفتحون زاوية تمرير لحامل الكرة
+  if(ow&&ow!==p&&ow.t==p.t&&(p===ch||p===c2)){const side=p.z>ow.z?1:-1;tx=ow.x+fw*(p===ch?6:-5);tz=ow.z+side*(9+R()*4)}
+  if(G.poss!=p.t&&p===c2&&ow){tx=ow.x*.6-gx*.4;tz=ow.z*.6}
+  for(const q of pl)if(q!==p&&q.t==p.t&&q.slot<2){const dx=tx-q.x,dz=tz-q.z,m=H(dx,dz);if(m<7&&m>.1){tx+=dx/m*(7-m)*.6;tz+=dz/m*(7-m)*.6}}
+  p.tx=cl(tx,-50,50);p.tz=cl(tz,-32,32)}
+ const far=H(p.tx-p.x,p.tz-p.z);
+ if(p.move){if(far<1.4)p.move=false}else if(far>4.5)p.move=true;
+ if(!p.move){r.mx=r.mz=0;const k=Math.min(1,dt*4),m=d||1;p.fx+=((B.x-p.x)/m-p.fx)*k;p.fz+=((B.z-p.z)/m-p.fz)*k;const l=H(p.fx,p.fz)||1;p.fx/=l;p.fz/=l;return r}
+ const urgent=p.run>0||far>14||d<14&&far>5;
+ return go(p.tx,p.tz,urgent?1:far>9?.65:.36)}
 function upd(dt){
  if(G.frz>0){G.frz-=dt;if(G.frz<=0&&G.goal){G.goal=0;ko()}}
  const fz=G.frz>0;
@@ -559,7 +586,7 @@ function choose(p,n,dt){
   p.k0=p.kick;p.t0=p.tk;
   if(!p.mv){
     if(isGK(p)){if(scr!='in')keeper(p)}
-    else if(tackled)start(p,'Defender_2',24,58,1.9);
+    else if(tackled)start(p,'Defender_2',24,44,1.6);
     else if(kicked){const hard=H(B.vx,B.vz)>22;hard?start(p,'Goalkeeper_Drop_Kick',61,82,1.6):start(p,'Goalkeeper_Placing_Ball',173,197,1.7)}
     else if(scr!='in'&&!G.held&&!o&&p.lock<=0&&B.y>1.3&&B.y<2.8&&H(B.x-p.x,B.z-p.z)<1.4)header(p);
   }
@@ -634,6 +661,27 @@ function swap(p){
  p.mx=new T.AnimationMixer(m);p.acts={};p.cur=null;
  add(p,src.animations);add(p,extra);add(p,mixa)}
 const base=anim;
+const LOOPS=['Walk_Loop','Jog_Fwd_Loop','Sprint_Loop'],NAT={Walk_Loop:1.7,Jog_Fwd_Loop:3.8,Sprint_Loop:6.4};
+// سرعة منعّمة وحدود بيها هامش حتى ما يرمش بين المشي والركض
+function loco(p,v,dt){p.sv=p.sv==null?v:p.sv+(v-p.sv)*Math.min(1,dt*10);const s=p.sv;let g=p.gait||0;
+ if(g==0&&s>.5)g=1;if(g==1&&s>2.9)g=2;if(g==2&&s>5.4)g=3;if(g==3&&s<4.6)g=2;if(g==2&&s<2.2)g=1;if(g==1&&s<.25)g=0;
+ p.gait=g;return g?LOOPS[g-1]:'Idle_Loop'}
+// خلط الحركات بأوزان مجموعها دائماً 1
+function play(p,a,n,restart,once,time){
+ if(p.cur===a&&!restart)return;
+ const old=p.cur,live=p.live||(p.live=new Map()),was=live.has(a);
+ const step=LOOPS.includes(n)&&old&&LOOPS.includes(old.getClip().name)?old.time/old.getClip().duration*a.getClip().duration:null;
+ if(restart||once||!was){a.reset();a.time=step!=null?step:time}
+ a.enabled=true;a.setLoop(once?T.LoopOnce:T.LoopRepeat);a.clampWhenFinished=once;a.play();
+ if(!was)live.set(a,old?0:1);
+ p.fade=once?.1:old&&old.loop===T.LoopOnce?.3:.22;p.cur=a}
+function mix(p,dt){const live=p.live;if(!live)return;let sum=0;
+ for(const [a,w] of live){const x=a===p.cur?Math.min(1,w+dt/p.fade):w-dt/p.fade;
+  if(x<=0&&a!==p.cur){a.stop();live.delete(a)}else{live.set(a,x);sum+=x}}
+ for(const [a,w] of live)a.setEffectiveWeight(sum>0?w/sum:a===p.cur?1:0)}
+// اللاعب يستدير بنعومة مو بقفزة
+function turn(p,dt){const t=p.g.rotation.y;if(p.yaw==null||p.mv&&p.mv.root){p.yaw=t;return}
+ p.yaw+=Math.atan2(Math.sin(t-p.yaw),Math.cos(t-p.yaw))*Math.min(1,dt*14);p.g.rotation.y=p.yaw}
 anim=(p,dt)=>{base(p,dt);if(!src)return;if(!p.mx)swap(p);
  const v=H(p.vx,p.vz),now=performance.now();
  // من يخطف لاعب الكرة بالتاكل، صاحبها يوگع ويگوم
@@ -641,12 +689,13 @@ anim=(p,dt)=>{base(p,dt);if(!src)return;if(!p.mx)swap(p);
  if(p.tk>0)p.slid=now;
  const f=p.fall?(now-p.fall)/1000:9;if(f<2)p.vx=p.vz=0;
  let n=G.goal?(p.t==G.gt?(p.n%2?'Dance_Loop':'Yes'):(p.n%2?'Idle_No_Loop':'Idle_FoldArms_Loop'))
- :f<.9?'Hit_Knockback':f<2?'LayToIdle':p.dive>0?'Jump_Loop':p.tk>0?'Slide_Loop':now-p.slid<350?'Slide_Exit'
- :p.slot==2&&p.kick>0?'OverhandThrow':v>5?'Sprint_Loop':v>2.5?'Jog_Fwd_Loop':v>.3?'Walk_Loop':'Idle_Loop';
+ :f<.9?'Hit_Knockback':f<2?'LayToIdle':p.dive>0?'Jump_Loop':p.tk>0?'Slide_Loop':now-p.slid<350&&!MX.ready(p)?'Slide_Exit'
+ :p.slot==2&&p.kick>0?'OverhandThrow':loco(p,v,dt);
  if(demo>=0&&p.c=='p1')n=Object.keys(p.acts)[demo%Object.keys(p.acts).length];
  const x=demo<0?MX.choose(p,n,dt):null;if(x)n=x.n;
-  const a=p.acts[n]||p.acts.Idle_Loop;if(a&&(p.cur!==a||(x&&x.restart))){const once=demo<0&&(x?!!x.one:/Knockback|LayToIdle|Slide_Exit|Throw/.test(n));a.reset();a.setLoop(once?T.LoopOnce:T.LoopRepeat);a.clampWhenFinished=once;a.time=x&&x.time||0;a.fadeIn(.12).play();if(p.cur&&p.cur!==a)p.cur.fadeOut(.12);p.cur=a}
-  if(a)a.timeScale=x&&x.speed||1;
+  const a=p.acts[n]||p.acts.Idle_Loop;if(a){const once=demo<0&&(x?!!x.one:/Knockback|LayToIdle|Slide_Exit|Throw/.test(n));play(p,a,n,!!(x&&x.restart),once,x&&x.time||0)}
+  mix(p,dt);turn(p,dt);
+  if(a)a.timeScale=x&&x.speed||(NAT[n]&&demo<0?cl(p.sv/NAT[n],.75,1.35):1);
  if(demo>=0&&p.c=='p1')lb.textContent='حركة: '+n;
  p.save.forEach(([b,q])=>b.quaternion.copy(q));p.save=[];
  p.mx.update(dt);moves(p)};
@@ -801,6 +850,9 @@ const show0=show;show=id=>{
   fit();
 };
 app();show(scr);
+let seen='';const check=()=>{const k=innerWidth+'x'+innerHeight+document.body.className;if(k!=seen){scrollTo(0,0);fit();seen=innerWidth+'x'+innerHeight+document.body.className}};
+setInterval(check,250);addEventListener('orientationchange',()=>{seen='';setTimeout(check,60);setTimeout(()=>{seen='';check()},600)});
+if(window.visualViewport)visualViewport.addEventListener('resize',check);
 })();
 </script>
 </body></html>
