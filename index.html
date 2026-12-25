@@ -752,15 +752,16 @@ let fxWas=null;
 const SSAO_FS=`uniform sampler2D dep;uniform vec2 px;uniform float near,far,scale;varying vec2 vUv;
 float Z(vec2 p){return near*far/(far-texture2D(dep,p).r*(far-near));}
 void main(){float z=Z(vUv);if(z>75.){gl_FragColor=vec4(1.);return;}
- float R=clamp(.42*scale/z,2.5,28.),sum=0.;
- for(int i=0;i<8;i++){float a=float(i)*.3926991,r=R*(mod(float(i),2.)<.5?1.:.5);vec2 o=vec2(cos(a),sin(a))*r*px;
+ // نصف قطر صغير وعينات حلزونية مدوّرة حسب البكسل حتى ما تطلع نسخ من الجسم
+ float R=clamp(.24*scale/z,1.5,13.),sum=0.,rot=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*3.14159;
+ for(int i=0;i<12;i++){float a=rot+float(i)*2.3999632,r=max(1.,R*sqrt((float(i)+.5)/12.));vec2 o=vec2(cos(a),sin(a))*r*px;
   float z1=Z(vUv+o),z2=Z(vUv-o);
   // على السطح المستوي مقلوب العمق خطّي، فالفرق يعني زاوية محصورة
   float d=z-2./(1./z1+1./z2);
-  float near1=step(abs(z-z1),1.4)+step(abs(z-z2),1.4);
-  sum+=smoothstep(.015+z*.0006,.22,d)*(near1>.5?1.:0.)*(1.-smoothstep(.7,1.6,d));}
- float o=clamp(sum/8.*2.2,0.,1.)*(1.-smoothstep(45.,75.,z));
- gl_FragColor=vec4(vec3(1.-.7*o),1.);}`;
+  // اللي أقرب بأكثر من 35 سم جسم منفصل، مو زاوية: ما يظلل
+  sum+=smoothstep(.015+z*.0006,.12,d)*(1.-smoothstep(.2,.35,z-min(z1,z2)));}
+ float o=clamp(sum/12.*2.4,0.,1.)*(1.-smoothstep(35.,60.,z));
+ gl_FragColor=vec4(vec3(1.-.55*o),1.);}`;
 const SSAO_VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const ssaoQ=new T.Scene(),ssaoC=new T.OrthographicCamera(-1,1,1,-1,0,1),ssaoSize=new T.Vector2();
 const ssaoU={dep:{value:null},px:{value:new T.Vector2()},near:{value:1},far:{value:200},scale:{value:1}},blurU={map:{value:null},px:{value:new T.Vector2()}};
@@ -769,7 +770,7 @@ const blurMat=new T.ShaderMaterial({uniforms:blurU,vertexShader:SSAO_VS,fragment
  blending:T.MultiplyBlending,transparent:true,depthTest:false,depthWrite:false,toneMapped:false});
 const ssaoQuad=new T.Mesh(new T.PlaneGeometry(2,2),ssaoMat);ssaoQuad.frustumCulled=false;ssaoQ.add(ssaoQuad);
 let ssaoD=null,ssaoA=null,ssaoKey='';
-window.ssaoDraw=()=>{ao.material.opacity=S.ssao!==0?.7:1;if(S.ssao===0||!rd.capabilities.isWebGL2)return;
+window.ssaoDraw=()=>{ao.material.opacity=S.ssao!==0?.55:1;if(S.ssao===0||!rd.capabilities.isWebGL2)return;
  rd.getDrawingBufferSize(ssaoSize);const w=Math.max(1,ssaoSize.x>>1),h=Math.max(1,ssaoSize.y>>1),key=w+'x'+h;
  if(key!==ssaoKey){ssaoKey=key;if(ssaoD){ssaoD.depthTexture.dispose();ssaoD.dispose();ssaoA.dispose()}
   ssaoD=new T.WebGLRenderTarget(w,h);ssaoD.depthTexture=new T.DepthTexture(w,h,T.UnsignedIntType);ssaoA=new T.WebGLRenderTarget(w,h)}
