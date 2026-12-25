@@ -731,7 +731,7 @@ anim=(p,dt)=>{base(p,dt);if(!src)return;if(!p.mx)swap(p);
  p.mx.update(dt);moves(p)};
 // زر يعرض كل حركات الحزمتين على لاعبك
 const lb=document.createElement('button');lb.textContent='كل الحركات';lb.id='allm';lb.style.cssText='display:none;position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:60px;z-index:4;font-size:12px;padding:5px 9px';
-lb.onclick=()=>demo++;lb.ondblclick=()=>{demo=-1;lb.textContent='كل الحركات'};document.body.appendChild(lb);
+lb.onclick=()=>demo++;lb.ondblclick=()=>{demo=-1;lb.textContent='كل الحركات'};
 // عشب على أطراف الملعب
 const L=new T.GLTFLoader(),put=(file,list)=>L.load(''+file,g=>{for(const[x,z,s]of list){const q=g.scene.clone();q.position.set(x,0,z);q.scale.setScalar(s);q.rotation.y=R()*6;sc.add(q)}});
 // ظلال أنعم وأدق
