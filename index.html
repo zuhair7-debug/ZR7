@@ -682,19 +682,78 @@ function paint(geo,t){
   else if(y>.95)col='#2a1a10';
   c.set(col).convertSRGBToLinear();C.push(c.r,c.g,c.b)}
  q.setAttribute('color',new T.Float32BufferAttribute(C,3));return geos[k]=q}
+// ===== طقم اللاعبين بالدقة الكاملة =====
+let KIT=null,KF=null,kitErr=false;
+new T.GLTFLoader().load('kit_full.glb',g=>{KIT=g.scene},undefined,()=>{kitErr=true;say('✗ ملف kit_full.glb ما انحمل',1)});
+const bodyOf=m=>{let b=null;m.traverse(o=>{if(o.isSkinnedMesh&&(!b||o.geometry.attributes.position.count>b.geometry.attributes.position.count))b=o});return b};
+function fitKit(){
+ const m=T.SkeletonUtils.clone(src.scene);m.updateMatrixWorld(true);
+ const bm=bodyOf(m),A=bm.geometry.attributes,n=A.position.count,nrm=new T.Matrix3().getNormalMatrix(bm.bindMatrix),B=[],N=[],grid=new Map(),C=.06;
+ const key=(a,b,c)=>(a+200)*160000+(b+200)*400+(c+200);
+ for(let i=0;i<n;i++){const b=new T.Vector3().fromBufferAttribute(A.position,i).applyMatrix4(bm.bindMatrix);B.push(b);N.push(new T.Vector3().fromBufferAttribute(A.normal,i).applyMatrix3(nrm).normalize());
+  const k=key(Math.floor(b.x/C),Math.floor(b.y/C),Math.floor(b.z/C));(grid.get(k)||grid.set(k,[]).get(k)).push(i)}
+ const near=v=>{const X=Math.floor(v.x/C),Y=Math.floor(v.y/C),Z=Math.floor(v.z/C);let j=0,bd=1e9;
+  for(let r=1;r<20;r++){for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)for(let c=-r;c<=r;c++){if(r>1&&Math.max(Math.abs(a),Math.abs(b),Math.abs(c))<r)continue;
+    const l=grid.get(key(X+a,Y+b,Z+c));if(l)for(const q of l){const d=v.distanceToSquared(B[q]);if(d<bd){bd=d;j=q}}}
+   if(bd<=(r*C)*(r*C))break}return j};
+ const J=k=>m.getObjectByName(k).getWorldPosition(new T.Vector3()),sh=J('upperarm_l'),el=J('lowerarm_l'),th=J('thigh_l');
+ const ys=[[0,0],[.08,J('foot_l').y],[.51,J('calf_l').y],[.93,th.y],[1.43,sh.y],[1.55,J('neck_01').y+.04]];
+ const warp=y=>{let i=1;while(i<ys.length-1&&y>ys[i][0])i++;const a=ys[i-1],b=ys[i];return a[1]+(y-a[0])/(b[0]-a[0])*(b[1]-a[1])};
+ const sx=cl(Math.abs(sh.x)/.18,.9,1.35),lx=cl(Math.abs(th.x)/.095,.85,1.3),arm=el.clone().sub(sh).normalize();
+ const q=[-1,1].map(s=>new T.Quaternion().setFromUnitVectors(new T.Vector3(s,0,0),new T.Vector3(Math.abs(arm.x)*s,arm.y,arm.z)));
+ const parts=[];KIT.traverse(o=>{if(o.isMesh)parts.push(o)});
+ const nv=parts.reduce((a,o)=>a+o.geometry.attributes.position.count,0),ni=parts.reduce((a,o)=>a+o.geometry.index.count,0);
+ const pos=new Float32Array(nv*3),uv=new Float32Array(nv*2),idx=new Uint32Array(ni),SI=A.skinIndex,SW=A.skinWeight;
+ const si=new SI.array.constructor(nv*4),sw=new SW.array.constructor(nv*4),inv=bm.bindMatrix.clone().invert(),geo=new T.BufferGeometry(),v=new T.Vector3(),r=new T.Vector3();
+ let o0=0,i0=0,back=0;
+ parts.forEach((o,g)=>{const P=o.geometry.attributes.position,U=o.geometry.attributes.uv,I=o.geometry.index,nm=o.material.name;
+  const sho=/^(Short|Waist)/.test(nm),mg=sho?.01:/Socks/.test(nm)?.008:/^Model/.test(nm)?.003:.022;
+  for(let k=0;k<P.count;k++){const i=o0+k,x=P.getX(k),y=P.getY(k),z=P.getZ(k),s=Math.sign(x)||1,w=sho&&y>.9?.95:1,h=cl((y-.8)/.2,0,1);
+   v.set(x*(lx+(sx-lx)*h)*w,warp(y),z*sx*w);
+   const t=y>1.15?cl((Math.abs(x)-.16)/.07,0,1):0;
+   if(t){r.set(x-.18*s,y-1.43,z*sx).applyQuaternion(q[s>0?1:0]);r.x+=Math.abs(sh.x)*s;r.y+=sh.y;r.z+=sh.z;v.lerp(r,t)}
+   const j=near(v),out=(v.x-B[j].x)*N[j].x+(v.y-B[j].y)*N[j].y+(v.z-B[j].z)*N[j].z;if(out<mg)v.addScaledVector(N[j],mg-out);
+   if(Math.abs(v.x)<.1&&v.y>1.22&&v.y<1.42)back=Math.min(back,v.z);
+   v.applyMatrix4(inv).toArray(pos,i*3);uv[i*2]=U.getX(k);uv[i*2+1]=U.getY(k);
+   si.set([SI.getX(j),SI.getY(j),SI.getZ(j),SI.getW(j)],i*4);sw.set([SW.getX(j),SW.getY(j),SW.getZ(j),SW.getW(j)],i*4)}
+  for(let k=0;k<I.count;k++)idx[i0+k]=I.getX(k)+o0;
+  geo.addGroup(i0,I.count,g);o0+=P.count;i0+=I.count});
+ geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('uv',new T.BufferAttribute(uv,2));geo.setIndex(new T.BufferAttribute(idx,1));
+ geo.setAttribute('skinIndex',new T.BufferAttribute(si,4,SI.normalized));geo.setAttribute('skinWeight',new T.BufferAttribute(sw,4,SW.normalized));geo.computeVertexNormals();
+ // فريقك: نفس خامات الطقم مقلوبة للأخضر، والخصم بالأحمر الأصلي
+ const mats=[0,1].map(t=>parts.map(o=>{const c=o.material.clone();c.skinning=true;c.side=T.DoubleSide;
+  if(!t&&c.map){c.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb=diffuseColor.grb;')};c.customProgramCacheKey=()=>'green'}return c}));
+ KF={geo,mats,back:back-.008};say('✓ الطقم الكامل انلبس')}
+function dress(m,p){
+ if(!KF&&!kitErr)try{fitKit()}catch(e){kitErr=true;say('✗ خطأ بالطقم: '+e.message,1)}
+ if(!KF)return;
+ const bm=bodyOf(m),k=new T.SkinnedMesh(KF.geo,KF.mats[p.t?1:0]);k.position.copy(bm.position);k.quaternion.copy(bm.quaternion);k.scale.copy(bm.scale);
+ k.castShadow=true;k.frustumCulled=false;bm.parent.add(k);k.bind(bm.skeleton,bm.bindMatrix)}
+// زر عرض وضعيات الملابس الخمسة
+let pi=0,pm=null;const pb=document.createElement('button');pb.textContent='الوضعيات';pb.style.display='none';document.body.appendChild(pb);
+pb.onclick=()=>{if(pm){sc.remove(pm);pm.traverse(o=>{if(o.geometry)o.geometry.dispose()});pm=null}
+ pi=(pi+1)%6;pb.textContent=pi?'وضعية '+pi+'/5':'الوضعيات';if(!pi||!KIT)return;const n=pi;
+ new T.GLTFLoader().load('pose_'+n+'.glb',g=>{if(n!==pi||pm)return;const by={};KIT.traverse(o=>{if(o.isMesh)by[o.material.name]=o.material});
+  g.scene.traverse(o=>{if(o.isMesh&&by[o.material.name])o.material=by[o.material.name]});
+  g.scene.position.sub(new T.Box3().setFromObject(g.scene).getCenter(new T.Vector3()));pm=new T.Group();pm.add(g.scene);sc.add(pm)},undefined,()=>say('✗ ملف pose_'+n+'.glb ما انحمل'))};
+{const u2=upd;upd=dt=>{u2(dt);const a=document.getElementById('allm');
+ if(a){if(!pb.style.cssText.includes('fixed')){pb.style.cssText=a.style.cssText;pb.style.left='118px'}pb.style.display=a.style.display}
+ if(pm){const d=cam.getWorldDirection(new T.Vector3());pm.position.copy(cam.position).addScaledVector(d,3);pm.rotation.y+=dt*.8}}}
 function swap(p){
  const m=T.SkeletonUtils.clone(src.scene),old=[...p.g.children];
  m.traverse(o=>{if(o.isSkinnedMesh){o.geometry=paint(o.geometry,p.t);o.material=new T.MeshStandardMaterial({vertexColors:true,skinning:true,roughness:.65});o.material.color.setScalar(1.25);o.material.onBeforeCompile=rimFx;o.castShadow=true;o.frustumCulled=false}});
  m.scale.setScalar((p.h||1.85)/1.85/(p.g.scale.y||1));
  old.forEach(o=>o.visible=false);p.g.add(m);
- p.m=m;p.n=p.n||(pl.filter(q=>q.t==p.t).indexOf(p)+1);p.save=[];p.leg={};for(const n of['thigh_r','calf_r','thigh_l','calf_l'])p.leg[n]=m.getObjectByName(n);
+ dress(m,p);p.m=m;p.n=p.n||(pl.filter(q=>q.t==p.t).indexOf(p)+1);p.save=[];p.leg={};for(const n of['thigh_r','calf_r','thigh_l','calf_l'])p.leg[n]=m.getObjectByName(n);
  // رقم القميص على الظهر
  const nm=new T.Mesh(new T.PlaneGeometry(.3,.3),new T.MeshBasicMaterial({map:numTex(p.n),transparent:true}));
- const sp=m.getObjectByName('spine_03');if(sp){nm.position.set(0,1.32,-.19);nm.rotation.y=Math.PI;p.g.add(nm);p.g.updateWorldMatrix(true,true);sp.attach(nm)}
+ const sp=m.getObjectByName('spine_03');if(sp){nm.position.set(0,1.32,KF?KF.back*m.scale.x:-.19);nm.rotation.y=Math.PI;p.g.add(nm);p.g.updateWorldMatrix(true,true);sp.attach(nm)}
  p.mx=new T.AnimationMixer(m);p.acts={};p.cur=null;
- if(!moc)try{build()}catch(e){moc=[];console.warn('mocap5',e)}
- add(p,src.animations);add(p,extra);add(p,mixa);add(p,moc)}
+ if(!moc){try{build();say('✓ الحركات الجديدة اشتغلت: '+moc.length)}catch(e){moc=[];say('✗ خطأ بالحركات الجديدة: '+e.message,1)}}
+ add(p,moc);add(p,src.animations);add(p,extra);add(p,mixa)}
 // ===== حركات Mocap Pack 05 Soccer =====
+function say(t,keep){const d=document.createElement('div');d.textContent=t;d.dir='rtl';d.style.cssText='position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:99;background:#000c;color:#fff;padding:8px 14px;border-radius:8px;font-size:14px;pointer-events:none';document.body.appendChild(d);if(!keep)setTimeout(()=>d.remove(),6000)}
+setTimeout(()=>{if(!src)say('✗ ملف player.glb ما انحمل، فالحركات ما تشتغل',1)},12000);
 let moc=null,ref=null;
 function build(){
  const M=window.MOCAP5,m=T.SkeletonUtils.clone(src.scene),get={},Q=()=>new T.Quaternion();m.updateMatrixWorld(true);
@@ -758,7 +817,7 @@ function mix(p,dt){const live=p.live;if(!live)return;let sum=0;
 // اللاعب يستدير بنعومة مو بقفزة
 function turn(p,dt){const t=p.g.rotation.y;if(p.yaw==null||p.mv&&p.mv.root){p.yaw=t;return}
  p.yaw+=Math.atan2(Math.sin(t-p.yaw),Math.cos(t-p.yaw))*Math.min(1,dt*14);p.g.rotation.y=p.yaw}
-anim=(p,dt)=>{base(p,dt);if(!src)return;if(!p.mx)swap(p);
+anim=(p,dt)=>{base(p,dt);if(!src||(!KIT&&!kitErr))return;if(!p.mx)swap(p);
  const v=H(p.vx,p.vz),now=performance.now();
  // من يخطف لاعب الكرة بالتاكل، صاحبها يوگع ويگوم
  const o=B.own;if(o!==last){if(o&&last&&last.t!=o.t&&o.tk>0){last.fall=now;foul(last,o)}last=o}
