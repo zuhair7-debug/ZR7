@@ -73,7 +73,7 @@ body.land{position:fixed;left:0;top:0;width:100vh;height:100vw;transform-origin:
 <script>
 const T=THREE,$=s=>document.querySelector(s),R=Math.random,H=Math.hypot,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),IMG='data:image/jpeg;base64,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';
 document.querySelectorAll('.pic').forEach(i=>i.src=IMG);
-const S={fps:60,res:1,q:2,vol:.6,cam:1,aim:1,sma:1,lvl:1,fx:1,ssao:1};
+const S={fps:60,res:1,q:2,vol:.6,cam:1,aim:1,sma:1,lvl:1,fx:1,ssao:1,wc:1};
 // spd سرعة، think بطء القرار، tkl كثرة التاكل، shr سرعة التسديد، err خطأ التمرير والتسديد، reach/save الحارس
 const LV=[{spd:.93,think:1.35,tkl:1.5,shr:.75,err:1.8,reach:1.65,save:.87},{spd:1,think:1,tkl:3,shr:1,err:1,reach:1.9,save:.96},{spd:1.05,think:.7,tkl:4,shr:1.35,err:.65,reach:2.1,save:.98}];
 const lv=p=>LV[!p.c&&p.t==1&&G.mode!='vs'&&G.mode!='demo'&&S.lvl!=null?S.lvl:1];
@@ -485,7 +485,7 @@ function pv(){if(pvG){ps.remove(pvG);kill(pvG)}pvG=mk({...ME,...KIT[0],n:9});ps.
  $('#hcl').innerHTML=HAIR.map(c=>`<b class="c ${ME.hair==c?'on':''}" style="background:${c}" onclick="ME.hair='${c}';pv()"></b>`).join('');
  $('#hsb').innerHTML=['قصير','حليق','كثيف','أصلع'].map((n,i)=>`<button class="g ${ME.hs==i?'on':''}" onclick="ME.hs=${i};pv()">${n}</button>`).join('')+`<button class="g ${ME.stub?'on':''}" onclick="ME.stub=1-ME.stub;pv()">لحية خفيفة</button>`;
  $('#wo').textContent=Math.round(ME.w*72)+' كغم';$('#ho').textContent=Math.round(ME.h*100)+' سم';rk()}
-function so(){const rows=[['lvl','مستوى الخصم (الذكاء الاصطناعي)',[0,1,2],v=>['سهل','متوسط','صعب'][v]],['aim','Aim Assist (مساعدة التصويب والتمرير)',[0,1],v=>['مطفي','شغّال'][v]],['sma','Smart Assist (استلام الكرة والتاكل)',[0,1],v=>['مطفي','شغّال'][v]],['fps','الإطارات (FPS)',[30,40,50,60],v=>v],['res','دقة الصورة',[.5,.75,1],v=>v*100+'%'],['q','الجودة الرسومية',[0,1,2],v=>['منخفضة','متوسطة','عالية'][v]],['art','فلتر الرسم',[0,1],v=>['مطفي','شغّال'][v]],['ssao','SSAO',[0,1],v=>['مطفي','شغّال'][v]],['fx','تأثيرات سينمائية (ACES, AO, Rim)',[0,1],v=>['مطفي','شغّال'][v]]];
+function so(){const rows=[['lvl','مستوى الخصم (الذكاء الاصطناعي)',[0,1,2],v=>['سهل','متوسط','صعب'][v]],['aim','Aim Assist (مساعدة التصويب والتمرير)',[0,1],v=>['مطفي','شغّال'][v]],['sma','Smart Assist (استلام الكرة والتاكل)',[0,1],v=>['مطفي','شغّال'][v]],['fps','الإطارات (FPS)',[30,40,50,60],v=>v],['res','دقة الصورة',[.5,.75,1],v=>v*100+'%'],['q','الجودة الرسومية',[0,1,2],v=>['منخفضة','متوسطة','عالية'][v]],['art','فلتر الرسم',[0,1],v=>['مطفي','شغّال'][v]],['wc','لوك مائي وحبر',[0,1],v=>['مطفي','شغّال'][v]],['ssao','SSAO',[0,1],v=>['مطفي','شغّال'][v]],['fx','تأثيرات سينمائية (ACES, AO, Rim)',[0,1],v=>['مطفي','شغّال'][v]]];
  $('#sg').innerHTML=rows.map(([k,n,a,f])=>`<p>${n}</p>`+a.map(v=>`<button class="g ${S[k]==v?'on':''}" onclick="S.${k}=${v};app();so()">${f(v)}</button>`).join('')).join('');$('#vo').value=S.vol;$('#cm').value=S.cam}
 // print pass, adapted from finish.frag (ink contour, plate slip, halftone, grade)
 let rt;const FU={film:{value:null},depths:{value:null},stepSize:{value:new T.Vector2()}},qs=new T.Scene(),qc=new T.OrthographicCamera(-1,1,1,-1,0,1);
@@ -528,7 +528,7 @@ pad('',joy,btn);pad('2',joy2,btn2);
 addEventListener('resize',fit);
 let last=0;
 function loop(t){requestAnimationFrame(loop);if(t-last<1000/S.fps-3)return;const dt=Math.min((t-last)/1000,.05);last=t;
- if(scr=='in'){cine(t)}else if(scr=='k'){pvG.rotation.y+=dt;rd.render(ps,pc)}else{upd(dt);if(S.art&&vm!='first'){rd.setRenderTarget(rt);rd.render(sc,cam);rd.setRenderTarget(null);rd.render(qs,qc)}else rd.render(sc,cam);window.ssaoDraw&&ssaoDraw()}}
+ if(scr=='in'){cine(t)}else if(scr=='k'){pvG.rotation.y+=dt;rd.render(ps,pc)}else{upd(dt);if(S.wc!==0&&window.wcDraw)wcDraw();else if(S.art&&vm!='first'){rd.setRenderTarget(rt);rd.render(sc,cam);rd.setRenderTarget(null);rd.render(qs,qc)}else rd.render(sc,cam);window.ssaoDraw&&ssaoDraw()}}
 app();build('demo');requestAnimationFrame(loop);
 </script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
@@ -723,12 +723,74 @@ function dress(m,p){
  mat.color.setScalar(1.35);
  const k=new T.SkinnedMesh(KF.geo[p.t?1:0],mat);k.position.copy(bm.position);k.quaternion.copy(bm.quaternion);k.scale.copy(bm.scale);
  k.castShadow=true;k.frustumCulled=false;bm.parent.add(k);k.bind(bm.skeleton,bm.bindMatrix)}
+// ===== لوك مائي + حبر كرتوني =====
+const INK_VS=`
+#include <common>
+#include <color_pars_vertex>
+#include <skinning_pars_vertex>
+varying vec2 vUv;
+varying vec3 vNormal;
+varying vec3 vViewPosition;
+void main(){
+ vUv=uv;
+ #include <color_vertex>
+ #include <beginnormal_vertex>
+ #include <skinbase_vertex>
+ #include <skinnormal_vertex>
+ vNormal=normalize(normalMatrix*objectNormal);
+ #include <begin_vertex>
+ #include <skinning_vertex>
+ vec4 mvPosition=modelViewMatrix*vec4(transformed,1.0);
+ vViewPosition=-mvPosition.xyz;
+ gl_Position=projectionMatrix*mvPosition;
+}`;
+const INK_FS=`
+#include <color_pars_fragment>
+uniform vec3 uColor,uLightPos,uInkColor;
+uniform float uTime;
+#ifdef HAS_SHADE
+uniform sampler2D uShade;
+#endif
+varying vec2 vUv;
+varying vec3 vNormal;
+varying vec3 vViewPosition;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.0-2.0*f);
+ return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x),u.y);}
+void main(){
+ vec3 normal=normalize(vNormal);
+ if(!gl_FrontFacing)normal=-normal;
+ vec3 viewDir=normalize(vViewPosition);
+ vec3 lightDir=normalize((viewMatrix*vec4(uLightPos,0.0)).xyz);
+ vec3 color=uColor;
+ #ifdef USE_COLOR
+ color*=pow(vColor,vec3(0.4545));
+ #endif
+ #ifdef HAS_SHADE
+ color*=texture2D(uShade,vUv).r*1.19;
+ #endif
+ float NdotL=dot(normal,lightDir);
+ float pigment=noise(vUv*12.0);
+ float cel=smoothstep(-0.08,0.08,NdotL+(pigment-0.5)*0.2);
+ float rim=smoothstep(0.65,0.72,1.0-max(dot(normal,viewDir),0.0));
+ vec3 base=mix(color*0.45,color,cel);
+ base+=rim*vec3(0.9,0.95,1.0)*0.35;
+ base-=noise(vUv*80.0)*0.08;
+ float inkMask=smoothstep(0.18,0.26,dot(normal,viewDir)+(pigment-0.5)*0.05);
+ gl_FragColor=vec4(mix(uInkColor,base,inkMask),1.0);
+}`;
+function inkify(root){root.traverse(o=>{if(!o.isSkinnedMesh)return;
+ const make=old=>{const has=!!o.geometry.attributes.color,shade=old.map&&old.map===kitTex;
+  return new T.ShaderMaterial({uniforms:{uColor:{value:has?new T.Color('#ffffff'):old.color.clone()},uLightPos:{value:new T.Vector3(10,20,10)},
+   uInkColor:{value:new T.Color('#14111a')},uTime:{value:0},uShade:{value:shade?old.map:null}},defines:shade?{HAS_SHADE:''}:{},
+   vertexShader:INK_VS,fragmentShader:INK_FS,skinning:true,vertexColors:has,side:old.side})};
+ o.material=Array.isArray(o.material)?o.material.map(make):make(o.material)})}
 function swap(p){
  const m=T.SkeletonUtils.clone(src.scene),old=[...p.g.children];
  m.traverse(o=>{if(o.isSkinnedMesh){o.geometry=paint(o.geometry,p.t);o.material=new T.MeshStandardMaterial({vertexColors:true,skinning:true,roughness:.65});o.material.color.setScalar(1.25);o.material.onBeforeCompile=rimFx;o.castShadow=true;o.frustumCulled=false}});
  m.scale.setScalar((p.h||1.85)/1.85/(p.g.scale.y||1));
  old.forEach(o=>o.visible=false);p.g.add(m);
- dress(m,p);p.m=m;p.n=p.n||(pl.filter(q=>q.t==p.t).indexOf(p)+1);p.save=[];p.leg={};for(const n of['thigh_r','calf_r','thigh_l','calf_l'])p.leg[n]=m.getObjectByName(n);
+ dress(m,p);inkify(m);p.m=m;p.n=p.n||(pl.filter(q=>q.t==p.t).indexOf(p)+1);p.save=[];p.leg={};for(const n of['thigh_r','calf_r','thigh_l','calf_l'])p.leg[n]=m.getObjectByName(n);
  // رقم القميص على الظهر
  const nm=new T.Mesh(new T.PlaneGeometry(.3,.3),new T.MeshBasicMaterial({map:numTex(p.n),transparent:true}));
  const sp=m.getObjectByName('spine_03');if(sp){nm.position.set(0,1.32,KF?KF.back*m.scale.x:-.19);nm.rotation.y=Math.PI;p.g.add(nm);p.g.updateWorldMatrix(true,true);sp.attach(nm)}
@@ -774,7 +836,7 @@ function build(){
 function foul(v,o){
  if(!moc||(ref&&ref.left>0)||R()>.4)return;
  if(!ref){const m=T.SkeletonUtils.clone(src.scene);m.traverse(x=>{if(x.isSkinnedMesh){x.material=new T.MeshStandardMaterial({color:'#15151c',skinning:true,roughness:.7});x.castShadow=true;x.frustumCulled=false}});
-  pl[0].g.parent.add(m);ref={m,mx:new T.AnimationMixer(m)}}
+  inkify(m);pl[0].g.parent.add(m);ref={m,mx:new T.AnimationMixer(m)}}
  const c=moc.find(c=>c.name==(R()<.2?'Yellow_And_Red_Card':'Yellow_Card')),x=v.x+(v.x>0?-2.5:2.5),z=cl(v.z+1.5,-33,33);
  ref.m.position.set(x,0,z);ref.m.rotation.y=Math.atan2(o.x-x,o.z-z);ref.m.visible=true;
  ref.mx.stopAllAction();ref.mx.clipAction(c).reset().play();ref.left=c.duration}
@@ -1022,5 +1084,54 @@ let seen='';const check=()=>{const k=innerWidth+'x'+innerHeight+document.body.cl
 setInterval(check,250);addEventListener('orientationchange',()=>{seen='';setTimeout(check,60);setTimeout(()=>{seen='';check()},600)});
 if(window.visualViewport)visualViewport.addEventListener('resize',check);
 })();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script>
+// ===== لوك مائي وحبر كرتوني =====
+(()=>{
+const size=new T.Vector2();let rt,rt2,bloom;
+const U={tc:{value:null},td:{value:null},px:{value:new T.Vector2()},near:{value:1},far:{value:200},tm:{value:1}};
+const mat=new T.ShaderMaterial({uniforms:U,depthTest:false,depthWrite:false,vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`
+uniform sampler2D tc,td;uniform vec2 px;uniform float near,far,tm;varying vec2 vUv;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),u.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),u.x),u.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<3;i++){v+=a*noise(p);p*=2.;a*=.5;}return v;}
+float Z(vec2 u){return near*far/(far-texture2D(td,u).x*(far-near));}
+vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+void main(){
+ vec2 p=vUv/px*px.y;
+ float paper=fbm(p*260.),pigment=fbm(p*14.);
+ vec3 col=texture2D(tc,vUv+(vec2(fbm(p*40.),fbm(p*40.+5.2))-.45)*px*4.).rgb;
+ col=mix(col,pow(aces(pow(col,vec3(2.2))*1.15),vec3(1./2.2)),tm);
+ float lum=dot(col,vec3(.299,.587,.114));
+ col*=mix(vec3(.55,.72,.68),vec3(1.),smoothstep(.08,.35,lum+(pigment-.45)*.18));
+ col=mix(col,floor(col*7.+.5)/7.,.35);
+ col*=.94+pigment*.14;
+ float z=Z(vUv);
+ vec2 o=px*(2.6-clamp(z/40.,.5,1.8));
+ float lap=max(Z(vUv+vec2(o.x,0.))+Z(vUv-vec2(o.x,0.)),Z(vUv+vec2(0.,o.y))+Z(vUv-vec2(0.,o.y)))-2.*z;
+ float r=px.x*6.;
+ col+=clamp((Z(vUv-vec2(r,0.))-z)/z*6.-.2,0.,1.)*vec3(1.,.96,.9)*.35;
+ col+=clamp((Z(vUv+vec2(r,0.))-z)/z*6.-.2,0.,1.)*vec3(.66,.85,1.)*.35;
+ col=mix(col,vec3(.043,.039,.063),smoothstep(.03,.08,lap/z));
+ float fog=smoothstep(25.,95.,z)*.7;if(texture2D(td,vUv).x>.9999)fog=.5;
+ col=mix(col,vec3(.039,.063,.114),fog);
+ col+=vec3(1.,.96,.9)*pow(max(0.,1.-distance(vUv,vec2(.1,1.1))*1.6),2.)*.6+vec3(.66,.85,1.)*pow(max(0.,1.-distance(vUv,vec2(.9,1.1))*1.6),2.)*.6;
+ col*=.9+paper*.18;
+ gl_FragColor=vec4(col,1.);}`});
+const q=new T.Scene(),qc=new T.OrthographicCamera(-1,1,1,-1,0,1);q.add(new T.Mesh(new T.PlaneGeometry(2,2),mat));
+window.wcDraw=()=>{
+ rd.getDrawingBufferSize(size);const w=size.x,h=size.y;
+ if(!rt||rt.width!==w||rt.height!==h){if(rt){rt.dispose();rt2.dispose()}
+  rt=new T.WebGLRenderTarget(w,h);rt.depthTexture=new T.DepthTexture(w,h);rt.texture.encoding=rd.outputEncoding;
+  rt2=new T.WebGLRenderTarget(w,h);rt2.texture.encoding=rd.outputEncoding;
+  if(T.UnrealBloomPass){if(!bloom){bloom=new T.UnrealBloomPass(new T.Vector2(w,h),.35,.4,.85);bloom.renderToScreen=true;bloom.basic.toneMapped=false}bloom.setSize(w,h)}}
+ rd.setRenderTarget(rt);rd.render(sc,cam);
+ U.tc.value=rt.texture;U.td.value=rt.depthTexture;U.px.value.set(1/w,1/h);U.tm.value=S.fx?0:1;U.near.value=cam.near;U.far.value=cam.far;
+ rd.setRenderTarget(bloom?rt2:null);rd.render(q,qc);
+ if(bloom){rd.setRenderTarget(null);bloom.render(rd,null,rt2,0,false)}}})();
 </script>
 </body></html>
