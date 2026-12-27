@@ -271,7 +271,7 @@ function rig(hm,dt,k,c){const h=hm[0];vm=hm.length==1&&scr=='g'?S.view||'tv':'tv
  sun.position.set(cx-20,30,cz+18);sun.target.position.set(cx,0,cz);sun.target.updateMatrixWorld();
  for(const p of pl)p.g.visible=true;
  const nr=vm=='first'?.15:1;if(cam.near!=nr){cam.near=nr;cam.updateProjectionMatrix()}
- if(vm=='tv'){if(port()){cam.position.set(cx-16*c,12*c,cz*.85);cam.lookAt(cx+3,0,cz*.95)}else{cam.position.set(cx,11*c,cz*.7+22*c);cam.lookAt(cx,0,cz*.8-2)}return}
+ if(vm=='tv'){if(port()){cam.position.set(cx-16*c,12*c,cz*.85);cam.lookAt(cx+3,0,cz*.95)}else{cam.position.lerp(new T.Vector3(B.x*.65,13.5*c,B.z*.55+28*c),1-Math.exp(-6*dt));cam.lookAt(B.x*.8,.8,B.z*.4)}return}
  if(B.own===h||H(B.x-h.x,B.z-h.z)>1.5){const e=(B.own===h?Math.atan2((h.t?-52.5:52.5)-h.x,-h.z):Math.atan2(B.x-h.x,B.z-h.z))-yaw;yaw+=Math.atan2(Math.sin(e),Math.cos(e))*Math.min(1,dt*3)}
  const s=Math.sin(yaw),co=Math.cos(yaw);
  if(vm=='third'){cam.position.set(h.x-s*6*c,3.2*c,h.z-co*6*c);cam.lookAt(h.x+s*5,.9,h.z+co*5)}
@@ -485,7 +485,7 @@ function pv(){if(pvG){ps.remove(pvG);kill(pvG)}pvG=mk({...ME,...KIT[0],n:9});ps.
  $('#hcl').innerHTML=HAIR.map(c=>`<b class="c ${ME.hair==c?'on':''}" style="background:${c}" onclick="ME.hair='${c}';pv()"></b>`).join('');
  $('#hsb').innerHTML=['قصير','حليق','كثيف','أصلع'].map((n,i)=>`<button class="g ${ME.hs==i?'on':''}" onclick="ME.hs=${i};pv()">${n}</button>`).join('')+`<button class="g ${ME.stub?'on':''}" onclick="ME.stub=1-ME.stub;pv()">لحية خفيفة</button>`;
  $('#wo').textContent=Math.round(ME.w*72)+' كغم';$('#ho').textContent=Math.round(ME.h*100)+' سم';rk()}
-function so(){const rows=[['lvl','مستوى الخصم (الذكاء الاصطناعي)',[0,1,2],v=>['سهل','متوسط','صعب'][v]],['aim','Aim Assist (مساعدة التصويب والتمرير)',[0,1],v=>['مطفي','شغّال'][v]],['sma','Smart Assist (استلام الكرة والتاكل)',[0,1],v=>['مطفي','شغّال'][v]],['fps','الإطارات (FPS)',[30,40,50,60],v=>v],['res','دقة الصورة',[.5,.75,1],v=>v*100+'%'],['q','الجودة الرسومية',[0,1,2],v=>['منخفضة','متوسطة','عالية'][v]],['art','فلتر الرسم',[0,1],v=>['مطفي','شغّال'][v]],['wc','لوك مائي وحبر',[0,1],v=>['مطفي','شغّال'][v]],['ssao','SSAO',[0,1],v=>['مطفي','شغّال'][v]],['fx','تأثيرات سينمائية (ACES, AO, Rim)',[0,1],v=>['مطفي','شغّال'][v]]];
+function so(){const rows=[['lvl','مستوى الخصم (الذكاء الاصطناعي)',[0,1,2],v=>['سهل','متوسط','صعب'][v]],['aim','Aim Assist (مساعدة التصويب والتمرير)',[0,1],v=>['مطفي','شغّال'][v]],['sma','Smart Assist (استلام الكرة والتاكل)',[0,1],v=>['مطفي','شغّال'][v]],['fps','الإطارات (FPS)',[30,40,50,60],v=>v],['q','الجودة الرسومية',[0,1,2],v=>['منخفضة','متوسطة','عالية'][v]],['art','فلتر الرسم',[0,1],v=>['مطفي','شغّال'][v]],['wc','لوك مائي وحبر',[0,1],v=>['مطفي','شغّال'][v]],['ssao','SSAO',[0,1],v=>['مطفي','شغّال'][v]],['fx','تأثيرات سينمائية (ACES, AO, Rim)',[0,1],v=>['مطفي','شغّال'][v]]];
  $('#sg').innerHTML=rows.map(([k,n,a,f])=>`<p>${n}</p>`+a.map(v=>`<button class="g ${S[k]==v?'on':''}" onclick="S.${k}=${v};app();so()">${f(v)}</button>`).join('')).join('');$('#vo').value=S.vol;$('#cm').value=S.cam}
 // print pass, adapted from finish.frag (ink contour, plate slip, halftone, grade)
 let rt;const FU={film:{value:null},depths:{value:null},stepSize:{value:new T.Vector2()}},qs=new T.Scene(),qc=new T.OrthographicCamera(-1,1,1,-1,0,1);
@@ -514,7 +514,7 @@ work=(work-.42)*vec3(1.047,1.049,1.06)+vec3(.429,.431,.429);
 float shade=1.-smoothstep(.28,.67,gray(work));
 work=mix(work,work*1.12-vec3(.068,.058,.042)*shade,.8);
 gl_FragColor=vec4(filmic(max(work,vec3(0.))),1.);}`})));
-function fit(){const w=document.body.clientWidth,h=document.body.clientHeight;rd.setPixelRatio(Math.min(devicePixelRatio||1,2)*S.res);rd.setSize(w,h,false);cam.aspect=pc.aspect=w/h;cam.fov=w<h?70:48;cam.updateProjectionMatrix();pc.updateProjectionMatrix();
+function fit(){const w=document.body.clientWidth,h=document.body.clientHeight;rd.setPixelRatio(Math.min(window.devicePixelRatio||1,2));rd.setSize(w,h,false);cam.aspect=pc.aspect=w/h;cam.fov=w<h?70:38;cam.updateProjectionMatrix();pc.updateProjectionMatrix();
 const v=rd.getDrawingBufferSize(new T.Vector2());if(rt){rt.depthTexture.dispose();rt.dispose()}rt=new T.WebGLRenderTarget(v.x,v.y);rt.depthTexture=new T.DepthTexture(v.x,v.y,T.UnsignedIntType);FU.film.value=rt.texture;FU.depths.value=rt.depthTexture;FU.stepSize.value.set(1/v.x,1/v.y)}
 function app(){fit();INK.visible=S.q>0;sun.castShadow=S.q>1;$('#gr').style.display=S.q>0?'block':'none';try{localStorage.sv=JSON.stringify(S)}catch(e){}}
 (()=>{const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');for(let i=0;i<900;i++){x.fillStyle=`rgba(${R()<.5?'60,40,20':'255,240,210'},${R()*.12})`;x.fillRect(R()*96,R()*96,1+R()*2,1+R()*2)}$('#gr').style.backgroundImage=`url(${c.toDataURL()})`})();
@@ -932,7 +932,7 @@ window.ssaoDraw=()=>{ao.material.opacity=S.ssao!==0?.55:1;if(S.ssao===0||!rd.cap
  blurU.map.value=ssaoA.texture;blurU.px.value.set(1/w,1/h);ssaoQuad.material=blurMat;rd.setRenderTarget(null);
  rd.autoClear=false;rd.render(ssaoQ,ssaoC);rd.autoClear=clr;rd.shadowMap.autoUpdate=sh};
 function fxApply(){const on=S.fx!==0;if(on===fxWas)return;fxWas=on;
- rd.toneMapping=on?T.ACESFilmicToneMapping:T.NoToneMapping;rd.toneMappingExposure=1.2;rimU.value=on?.55:0;ao.visible=on;
+ rd.toneMapping=T.ACESFilmicToneMapping;rd.toneMappingExposure=1.05;rimU.value=on?.55:0;ao.visible=on;
  sc.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true)})}
 {const a0=app;app=()=>{a0();fxApply()}}
 fxApply();
@@ -1104,12 +1104,12 @@ vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){
  vec2 p=vUv/px*px.y;
  float paper=fbm(p*260.),pigment=fbm(p*14.);
- vec3 col=texture2D(tc,vUv+(vec2(fbm(p*40.),fbm(p*40.+5.2))-.45)*px*4.).rgb;
+ vec3 col=texture2D(tc,vUv).rgb;
  col=mix(col,pow(aces(pow(col,vec3(2.2))*1.15),vec3(1./2.2)),tm);
  float lum=dot(col,vec3(.299,.587,.114));
  col*=mix(vec3(.55,.72,.68),vec3(1.),smoothstep(.08,.35,lum+(pigment-.45)*.18));
  col=mix(col,floor(col*7.+.5)/7.,.35);
- col*=.94+pigment*.14;
+ col*=.98+pigment*.04;
  float z=Z(vUv);
  vec2 o=px*(2.6-clamp(z/40.,.5,1.8));
  float lap=max(Z(vUv+vec2(o.x,0.))+Z(vUv-vec2(o.x,0.)),Z(vUv+vec2(0.,o.y))+Z(vUv-vec2(0.,o.y)))-2.*z;
@@ -1117,10 +1117,10 @@ void main(){
  col+=clamp((Z(vUv-vec2(r,0.))-z)/z*6.-.2,0.,1.)*vec3(1.,.96,.9)*.35;
  col+=clamp((Z(vUv+vec2(r,0.))-z)/z*6.-.2,0.,1.)*vec3(.66,.85,1.)*.35;
  col=mix(col,vec3(.043,.039,.063),smoothstep(.03,.08,lap/z));
- float fog=smoothstep(25.,95.,z)*.7;if(texture2D(td,vUv).x>.9999)fog=.5;
+ float fog=smoothstep(25.,95.,z)*0.;
  col=mix(col,vec3(.039,.063,.114),fog);
- col+=vec3(1.,.96,.9)*pow(max(0.,1.-distance(vUv,vec2(.1,1.1))*1.6),2.)*.6+vec3(.66,.85,1.)*pow(max(0.,1.-distance(vUv,vec2(.9,1.1))*1.6),2.)*.6;
- col*=.9+paper*.18;
+ col+=vec3(1.,.96,.9)*pow(max(0.,1.-distance(vUv,vec2(.1,1.1))*1.6),2.)*.15+vec3(.66,.85,1.)*pow(max(0.,1.-distance(vUv,vec2(.9,1.1))*1.6),2.)*.15;
+ col*=.97+paper*.055;
  gl_FragColor=vec4(col,1.);}`});
 const q=new T.Scene(),qc=new T.OrthographicCamera(-1,1,1,-1,0,1);q.add(new T.Mesh(new T.PlaneGeometry(2,2),mat));
 window.wcDraw=()=>{
@@ -1128,10 +1128,27 @@ window.wcDraw=()=>{
  if(!rt||rt.width!==w||rt.height!==h){if(rt){rt.dispose();rt2.dispose()}
   rt=new T.WebGLRenderTarget(w,h);rt.depthTexture=new T.DepthTexture(w,h);rt.texture.encoding=rd.outputEncoding;
   rt2=new T.WebGLRenderTarget(w,h);rt2.texture.encoding=rd.outputEncoding;
-  if(T.UnrealBloomPass){if(!bloom){bloom=new T.UnrealBloomPass(new T.Vector2(w,h),.35,.4,.85);bloom.renderToScreen=true;bloom.basic.toneMapped=false}bloom.setSize(w,h)}}
+  if(T.UnrealBloomPass){if(!bloom){bloom=new T.UnrealBloomPass(new T.Vector2(w,h),.15,.4,.95);bloom.renderToScreen=true;bloom.basic.toneMapped=false}bloom.setSize(w,h)}}
  rd.setRenderTarget(rt);rd.render(sc,cam);
- U.tc.value=rt.texture;U.td.value=rt.depthTexture;U.px.value.set(1/w,1/h);U.tm.value=S.fx?0:1;U.near.value=cam.near;U.far.value=cam.far;
+ U.tc.value=rt.texture;U.td.value=rt.depthTexture;U.px.value.set(1/w,1/h);U.tm.value=0;U.near.value=cam.near;U.far.value=cam.far;
  rd.setRenderTarget(bloom?rt2:null);rd.render(q,qc);
  if(bloom){rd.setRenderTarget(null);bloom.render(rd,null,rt2,0,false)}}})();
+</script>
+<script>
+// ===== كاميرا بث، ظل حلقي، كشافات وضباب ليلي =====
+(()=>{
+S.view='tv';
+rd.shadowMap.enabled=true;rd.shadowMap.type=T.PCFSoftShadowMap;
+sc.fog=new T.Fog('#0a101d',40,150);
+const f1=new T.DirectionalLight('#fff5e4',.55),f2=new T.DirectionalLight('#a8d8ff',.45);
+f1.position.set(25,30,15);f2.position.set(-25,30,-15);sc.add(f1,f2);
+sc.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true)});
+const ring=new T.InstancedMesh(new T.RingGeometry(.15,.55,24).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0,transparent:true,opacity:.45,depthWrite:false}),40),M=new T.Matrix4();
+ring.frustumCulled=false;sc.add(ring);
+const u=upd;upd=dt=>{u(dt);
+ pl.forEach((p,i)=>ring.setMatrixAt(i,M.makeTranslation(p.x,.03,p.z)));
+ ring.setMatrixAt(pl.length,M.makeTranslation(B.x,.03,B.z));ring.instanceMatrix.needsUpdate=true;ring.count=pl.length+1;
+ sun.intensity=.6;f1.intensity=.55;f2.intensity=.45;
+ sc.children.forEach(o=>{if(o.isHemisphereLight)o.intensity=.4})}})();
 </script>
 </body></html>
