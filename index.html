@@ -437,8 +437,10 @@ function upd(dt){
  if(B.y<.3){B.y=.3;B.vy=B.vy<-2?-B.vy*.55:0}
  if(B.y<.31){const f=Math.exp(-.8*dt);B.vx*=f;B.vz*=f}
  if(Math.abs(B.z)>34){B.z=Math.sign(B.z)*34;B.vz*=-.6}
+ if(!G.goal&&Math.abs(B.x)>52.5&&Math.abs(B.x-B.vx*dt)<=52.5){const az=Math.abs(B.z);
+  if((Math.abs(az-3.66)<.2&&B.y<2.64)||(Math.abs(B.y-2.44)<.2&&az<3.86)){B.x=Math.sign(B.x)*52.5;B.vx*=-.55;window.camShake&&camShake.trigger()}}
  const gl=Math.abs(B.z)<3.66&&B.y<2.44;if(gl&&Math.abs(B.x)>52.5&&!G.goal)goal(B.x>0?0:1);
- const lim=G.goal?54.4:52.5;if(Math.abs(B.x)>lim){B.x=Math.sign(B.x)*lim;B.vx*=-.45}
+ const lim=G.goal?54.4:52.5;if(Math.abs(B.x)>lim){B.x=Math.sign(B.x)*lim;if(G.goal&&Math.abs(B.vx)>1.5&&window.netHit)netHit(B.x);B.vx*=-.45}
  for(const p of pl){
   if(!MX.ready(p)&&p.slot==2&&!B.own&&p.lock<=0&&H(B.x-p.x,B.z-p.z)<1.6&&B.y<2.4&&H(B.vx,B.vz)>3)p.dive=.5,p.ds=B.z>p.z?1:-1,hit(p,(p.t?-1:1)*(7+R()*5),(R()-.5)*9,2+R()*2);
   const o=B.own;
@@ -474,7 +476,7 @@ $('#in').onclick=e=>{if(e.target.id=='skip'||t0>6){if(hero){sc.remove(hero);kill
 function show(id){scr=id;document.body.classList.toggle('land',id=='g'&&innerHeight>innerWidth);fit();for(const s of SC)$('#'+s).classList.toggle('on',s==id);$('#h').classList.toggle('on',id=='g');$('#tc').classList.toggle('on',id=='g'&&matchMedia('(pointer:coarse)').matches);$('#tc2').classList.toggle('on',$('#tc').classList.contains('on')&&(MODE=='co'||MODE=='vs'));if(id=='k')pv();if(id=='o')so()}
 function go(m){MODE=m;show(m=='fr'?'f':m=='on'?'n':'k')}
 function fr(m){MODE=m;show('k')}
-function begin(){try{ac=ac||new AudioContext()}catch(e){}build(MODE=='co'||MODE=='vs'?MODE:'ai');show('g')}
+function begin(){try{ac=ac||new AudioContext()}catch(e){}build(MODE=='co'||MODE=='vs'?MODE:'ai');show('g');window.startIntro&&startIntro()}
 function quit(){build('demo');show('m')}
 const U=()=>Object.values(ME.sk).reduce((a,b)=>a+b,0);
 function ck(k,d){const v=ME.sk[k]+d;if(v<0||v>CAP||U()+d>POOL)return;ME.sk[k]=v;rk()}
@@ -528,7 +530,7 @@ pad('',joy,btn);pad('2',joy2,btn2);
 addEventListener('resize',fit);
 let last=0;
 function loop(t){requestAnimationFrame(loop);if(t-last<1000/S.fps-3)return;const dt=Math.min((t-last)/1000,.05);last=t;
- if(scr=='in'){cine(t)}else if(scr=='k'){pvG.rotation.y+=dt;rd.render(ps,pc)}else{upd(dt);if(S.wc!==0&&window.wcDraw)wcDraw();else if(S.art&&vm!='first'){rd.setRenderTarget(rt);rd.render(sc,cam);rd.setRenderTarget(null);rd.render(qs,qc)}else rd.render(sc,cam);window.ssaoDraw&&ssaoDraw()}}
+ if(scr=='in'){cine(t)}else if(scr=='k'){pvG.rotation.y+=dt;rd.render(ps,pc)}else{upd(dt);if(window.introCam){cam.position.copy(introCam.position);cam.lookAt(introCam.look)}if(window.broadcastFocus&&scr=='g'&&vm=='tv'&&!port()&&!window.introCam&&!G.goal)broadcastFocus(B);window.camShake&&camShake.apply(cam,dt);if(S.wc!==0&&window.wcDraw)wcDraw();else if(S.art&&vm!='first'){rd.setRenderTarget(rt);rd.render(sc,cam);rd.setRenderTarget(null);rd.render(qs,qc)}else rd.render(sc,cam);window.ssaoDraw&&ssaoDraw()}}
 app();build('demo');requestAnimationFrame(loop);
 </script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
@@ -960,6 +962,9 @@ fetch('ball.json').then(r=>r.json()).then(j=>{
 </script>
 <script>
 // ملعب Orlando هو أرض ومحيط اللعبة: صورة 360 مسقطة على أرضية ومدرجات بأبعاد الملعب
+function applyAAADepthFog(scene, color = 0x0b1526, near = 48, far = 155) {
+  scene.fog = new THREE.Fog(color, near, far);
+}
 new T.TextureLoader().load('stadium.jpg',t=>{
  t.wrapS=T.RepeatWrapping;t.generateMipmaps=false;t.minFilter=T.LinearFilter;
  const g=new T.SphereGeometry(1,96,64),P=g.attributes.position;
@@ -967,7 +972,7 @@ new T.TextureLoader().load('stadium.jpg',t=>{
  const dome=new T.Mesh(g,new T.ShaderMaterial({side:T.BackSide,uniforms:{m:{value:t}},
   vertexShader:'varying vec3 w;void main(){w=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:'uniform sampler2D m;varying vec3 w;void main(){vec3 d=normalize(w-vec3(0.,1.7,0.));gl_FragColor=texture2D(m,vec2(atan(d.z,d.x)/6.2831853+.75,asin(d.y)/3.1415927+.5));}'}));
- dome.frustumCulled=false;sc.add(dome);sc.fog=null;
+ dome.frustumCulled=false;sc.add(dome);applyAAADepthFog(sc);
  // نشيل المدرجات والإعلانات والأعمدة المرسومة القديمة
  sc.children.forEach(o=>{const m=o.isMesh&&o.material;if(m&&(m.map===crowd||m.map===ad||m===pole||m===lamp))o.visible=false});
  // عشب حقيقي مقصوص من صورة الملعب، مع خطوط القص
@@ -1139,7 +1144,7 @@ window.wcDraw=()=>{
 (()=>{
 S.view='tv';
 rd.shadowMap.enabled=true;rd.shadowMap.type=T.PCFSoftShadowMap;
-sc.fog=new T.Fog('#0a101d',40,150);
+applyAAADepthFog(sc);
 const f1=new T.DirectionalLight('#fff5e4',.55),f2=new T.DirectionalLight('#a8d8ff',.45);
 f1.position.set(25,30,15);f2.position.set(-25,30,-15);sc.add(f1,f2);
 sc.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true)});
@@ -1150,5 +1155,177 @@ const u=upd;upd=dt=>{u(dt);
  ring.setMatrixAt(pl.length,M.makeTranslation(B.x,.03,B.z));ring.instanceMatrix.needsUpdate=true;ring.count=pl.length+1;
  sun.intensity=.6;f1.intensity=.55;f2.intensity=.45;
  sc.children.forEach(o=>{if(o.isHemisphereLight)o.intensity=.4})}})();
+</script>
+<script>
+// ===== المقدمة الذهبية =====
+function playGoldenIntro(camera, onDone, opts = {}) {
+  const duration = opts.duration ?? 3.6, start = performance.now();
+  const overlay = Object.assign(document.createElement("div"), {
+    style: "position:fixed;inset:0;pointer-events:none;z-index:50;background:radial-gradient(circle at 50% 35%,rgba(255,204,92,.22),transparent 62%),linear-gradient(#000 11%,transparent 11% 89%,#000 89%);transition:opacity .6s"
+  });
+  document.body.appendChild(overlay);
+  const p0 = new THREE.Vector3(-48, 22, 42), p1 = new THREE.Vector3(0, 11, 46), p2 = new THREE.Vector3(0, 13.5, 28);
+  const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2;
+  (function step(now) {
+    const t = opts.skip?.() ? 1 : Math.min((now - start) / (duration * 1000), 1), e = ease(t);
+    camera.position.lerpVectors(t < .65 ? p0 : p1, t < .65 ? p1 : p2, t < .65 ? t/.65 : (t-.65)/.35);
+    camera.lookAt(0, 1.2 * (1 - e), 0);
+    if (t < 1) return requestAnimationFrame(step);
+    overlay.style.opacity = "0"; setTimeout(() => { overlay.remove(); onDone?.(); }, 620);
+  })(start);
+}
+function startIntro(){
+  if (window.introCam) return;
+  const look = new THREE.Vector3();
+  const fake = window.introCam = { position: new THREE.Vector3(), look, lookAt: (x, y, z) => look.set(x, y, z) };
+  G.frz = 4.3;
+  let skipped = false;
+  const btnSkip = Object.assign(document.createElement("button"), { textContent: "تخطي ⏭",
+    style: "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom));z-index:51;padding:8px 24px;border-radius:20px;border:1px solid #ffcc5c;background:#000c;color:#ffcc5c;font-size:15px" });
+  btnSkip.onpointerdown = () => { skipped = true; G.frz = .6; btnSkip.remove(); };
+  document.body.appendChild(btnSkip);
+  playGoldenIntro(fake, () => { btnSkip.remove(); window.introCam = null; }, { skip: () => skipped || scr !== "g" });
+}
+</script>
+<script>
+// ===== حبر على شيدر اللاعبين فقط =====
+(()=>{
+const uInkColor={value:new T.Color('#0b0a10').convertSRGBToLinear()};
+const uRimColor={value:new T.Color('#b8dcff').convertSRGBToLinear()};
+function inkShade(m){
+ if(!m.isMeshStandardMaterial||m.userData.inkShade)return;m.userData.inkShade=1;
+ const prev=m.onBeforeCompile,key=m.customProgramCacheKey();
+ m.onBeforeCompile=(sh,r)=>{prev.call(m,sh,r);sh.uniforms.uInkColor=uInkColor;sh.uniforms.uRimColor=uRimColor;
+  sh.vertexShader='varying vec3 vWorldPos;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvWorldPos=(modelMatrix*vec4(transformed,1.0)).xyz;');
+  sh.fragmentShader='uniform vec3 uInkColor,uRimColor;\nvarying vec3 vWorldPos;\n'+sh.fragmentShader.replace('#include <tonemapping_fragment>',`{
+  vec3 col = gl_FragColor.rgb;
+  vec3 wNormal = inverseTransformDirection(normal, viewMatrix);
+  float distScale = clamp(length(cameraPosition - vWorldPos) / 35.0, 0.4, 1.6);
+  float edge = dot(normalize(wNormal), normalize(cameraPosition - vWorldPos));
+  float ink = smoothstep(0.12 * distScale, 0.22 * distScale, edge);
+  vec3 viewDir = normalize(cameraPosition - vWorldPos);
+  float fresnel = pow(1.0 - max(dot(normalize(wNormal), viewDir), 0.0), 3.2);
+  col += uRimColor * fresnel * 0.48;
+  col = mix(uInkColor, col, ink);
+  gl_FragColor.rgb = col;
+ }
+ #include <tonemapping_fragment>`)};
+ m.customProgramCacheKey=()=>key+'|inkShade';m.needsUpdate=true}
+// إضاءة الحافة للكرة (بدون حبر)
+{const m=ball.material,prev=m.onBeforeCompile,key=m.customProgramCacheKey();
+ m.onBeforeCompile=(sh,r)=>{prev.call(m,sh,r);sh.uniforms.uRimColor=uRimColor;
+  sh.vertexShader='varying vec3 vWorldPos;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvWorldPos=(modelMatrix*vec4(transformed,1.0)).xyz;');
+  sh.fragmentShader='uniform vec3 uRimColor;\nvarying vec3 vWorldPos;\n'+sh.fragmentShader.replace('#include <tonemapping_fragment>',`{
+  vec3 col = gl_FragColor.rgb;
+  vec3 wNormal = inverseTransformDirection(normal, viewMatrix);
+  vec3 viewDir = normalize(cameraPosition - vWorldPos);
+  float fresnel = pow(1.0 - max(dot(normalize(wNormal), viewDir), 0.0), 3.2);
+  col += uRimColor * fresnel * 0.48;
+  gl_FragColor.rgb = col;
+ }
+ #include <tonemapping_fragment>`)};
+ m.customProgramCacheKey=()=>key+'|rim';m.needsUpdate=true}
+const u=upd;upd=dt=>{u(dt);for(const p of pl)if(p.m&&!p.inkDone){p.inkDone=1;p.m.traverse(o=>{if(o.isSkinnedMesh)[].concat(o.material).forEach(inkShade)})}}})();
+</script>
+<style>
+.watercolor-overlay.aaa-grade {
+  position: fixed; inset: 0; pointer-events: none; z-index: 20; opacity: 0.045; mix-blend-mode: soft-light; filter: contrast(1.15);
+  background-image: radial-gradient(circle at 50% 50%, transparent 55%, rgba(9,17,30,.22) 100%),
+    radial-gradient(rgba(255,245,224,.35) 1px, transparent 0), repeating-linear-gradient(25deg, rgba(0,0,0,.03) 0 2px, transparent 2px 11px);
+  background-size: 100% 100%, 18px 18px, 120px 120px;
+}
+</style>
+<div class="watercolor-overlay aaa-grade" aria-hidden="true"></div>
+<script>
+// ===== ظلال التماس تحت اللاعبين والكرة =====
+function createContactShadow(scene, radius = 0.75) {
+  const c = Object.assign(document.createElement("canvas"), { width: 128, height: 128 });
+  const ctx = c.getContext("2d"), g = ctx.createRadialGradient(64, 64, 8, 64, 64, 60);
+  g.addColorStop(0, "rgba(6,10,18,0.68)"); g.addColorStop(0.55, "rgba(6,10,18,0.22)"); g.addColorStop(1, "rgba(6,10,18,0)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(radius * 2, radius * 2), new THREE.MeshBasicMaterial({
+    map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2
+  }));
+  mesh.rotation.x = -Math.PI / 2; mesh.position.y = 0.02; scene.add(mesh);
+  return (pos, height = 0) => {
+    const s = Math.max(0.35, 1 - height * 0.14);
+    mesh.position.set(pos.x, 0.02, pos.z); mesh.scale.setScalar(s);
+    mesh.material.opacity = Math.max(0.15, 0.85 * s);
+  };
+}
+(()=>{
+  const shadows = [], ball = createContactShadow(sc, 0.35);
+  const u = upd;
+  upd = dt => {
+    u(dt);
+    pl.forEach((p, i) => (shadows[i] || (shadows[i] = createContactShadow(sc)))(p, p.g.position.y));
+    for (let i = pl.length; i < shadows.length; i++) shadows[i]({ x: 999, z: 999 });
+    ball(B, Math.max(0, B.y - 0.3));
+  };
+})();
+</script>
+<script>
+// ===== اهتزاز الكاميرا =====
+function createCameraShake() {
+  let intensity = 0, duration = 0, time = 0;
+  return {
+    trigger(power = 0.35, secs = 0.22) { intensity = power; duration = secs; time = 0; },
+    apply(camera, dt) {
+      if (time >= duration) return;
+      time += dt;
+      const damp = 1 - (time / duration);
+      const s = intensity * damp * damp;
+      camera.position.x += (Math.random() - 0.5) * 2 * s;
+      camera.position.y += (Math.random() - 0.5) * 2 * s;
+    }
+  };
+}
+window.camShake = createCameraShake();
+// التسديد القوي: سرعة الكرة تتجاوز 22 (نفس حد اللعبة للتسديدة القوية)
+{ let prev = 0; const u = upd; upd = dt => { u(dt); const v = Math.hypot(B.vx, B.vz); if (v > 22 && prev <= 22) camShake.trigger(); prev = v; }; }
+</script>
+<script>
+// ===== وميض الشباك =====
+function createGoalNetPulse(netMaterial) {
+  let energy = 0;
+  return {
+    hit(power = 1.0) { energy = Math.min(1.5, energy + power); },
+    update(dt) {
+      energy = Math.max(0, energy - dt * 2.6);
+      netMaterial.emissiveIntensity = 0.15 + energy * 0.85;
+    }
+  };
+}
+{
+  let pulses = null;
+  const u = upd;
+  window.netHit = x => { if (pulses) pulses[x > 0 ? 1 : 0].hit(); };
+  upd = dt => {
+    if (!pulses) {
+      const nets = sc.children.filter(o => o.isMesh && o.geometry.type === 'BoxGeometry' && Math.abs(Math.abs(o.position.x) - 53.5) < .1);
+      if (nets.length === 2) {
+        nets.sort((a, b) => a.position.x - b.position.x);
+        // المادة الأصلية MeshBasic ما تدعم emissive، ولكل مرمى مادة مستقلة
+        pulses = nets.map(n => {
+          n.material = new T.MeshStandardMaterial({ color: '#dde', emissive: '#ffffff', emissiveIntensity: .15, wireframe: true, transparent: true, opacity: .3, roughness: 1 });
+          return createGoalNetPulse(n.material);
+        });
+      }
+    }
+    u(dt);
+    if (pulses) pulses.forEach(p => p.update(dt));
+  };
+}
+</script>
+<script>
+// ===== تركيز البث على الكرة =====
+function createBroadcastFocus(camera, damping = 0.08) {
+  const target = new THREE.Vector3(), look = new THREE.Vector3();
+  return (ballPos, pitchCenter = new THREE.Vector3(0, 0, 0)) => {
+    target.lerpVectors(pitchCenter, ballPos, 0.72);
+    camera.lookAt(look.lerp(target, damping));   // نقطة نظر تتذكر مكانها السابق = تباطؤ حقيقي
+  };
+}
+window.broadcastFocus = createBroadcastFocus(cam);
 </script>
 </body></html>
