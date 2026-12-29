@@ -412,6 +412,7 @@ function upd(dt){
  if(G.frz>0){G.frz-=dt;if(G.frz<=0&&G.goal){G.goal=0;ko()}}
  const fz=G.frz>0;
  if(!fz&&!G.over){G.t-=dt;if(G.t<=0)fin()}
+ const rdt=dt;if(window.slowMo)dt=slowMo.update(rdt);  // من هنا: زمن الفيزياء
  for(const p of pl){
   const it=fz||G.over?{mx:0,mz:0}:p.c?assist(p,turn2(inp(p.c))):ai(p,dt),m=H(it.mx,it.mz);
   let sp=(p.slot==2?6:5+.4*p.sk.speed)*p.sf*lv(p).spd;
@@ -441,6 +442,7 @@ function upd(dt){
   if((Math.abs(az-3.66)<.2&&B.y<2.64)||(Math.abs(B.y-2.44)<.2&&az<3.86)){B.x=Math.sign(B.x)*52.5;B.vx*=-.55;window.camShake&&camShake.trigger()}}
  const gl=Math.abs(B.z)<3.66&&B.y<2.44;if(gl&&Math.abs(B.x)>52.5&&!G.goal)goal(B.x>0?0:1);
  const lim=G.goal?54.4:52.5;if(Math.abs(B.x)>lim){B.x=Math.sign(B.x)*lim;if(G.goal&&Math.abs(B.vx)>1.5&&window.netHit)netHit(B.x);B.vx*=-.45}
+ dt=rdt;  // الباقي بالزمن الحقيقي
  for(const p of pl){
   if(!MX.ready(p)&&p.slot==2&&!B.own&&p.lock<=0&&H(B.x-p.x,B.z-p.z)<1.6&&B.y<2.4&&H(B.vx,B.vz)>3)p.dive=.5,p.ds=B.z>p.z?1:-1,hit(p,(p.t?-1:1)*(7+R()*5),(R()-.5)*9,2+R()*2);
   const o=B.own;
@@ -1327,5 +1329,179 @@ function createBroadcastFocus(camera, damping = 0.08) {
   };
 }
 window.broadcastFocus = createBroadcastFocus(cam);
+</script>
+<script>
+// ===== تصوير بطيء عند الهدف =====
+function createGoalSlowMo() {
+  let timer = 0, targetScale = 1, currentScale = 1;
+  return {
+    trigger(secs = 1.1, slowScale = 0.28) { timer = secs; targetScale = slowScale; },
+    update(dt) {
+      if (timer > 0) { timer = Math.max(0, timer - dt); } else { targetScale = 1; }
+      currentScale += (targetScale - currentScale) * Math.min(1, dt * 8);
+      return dt * currentScale;
+    }
+  };
+}
+window.slowMo = createGoalSlowMo();
+{ const g0 = goal; goal = (...args) => { g0(...args); slowMo.trigger(); }; }
+</script>
+<script>
+(()=>{
+// النقاط 13-16. يتطلب THREE معرّفاً. الملعب على محوري x (الطول) و z.
+
+function softTexture(rgb) {
+  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const x = c.getContext("2d"), g = x.createRadialGradient(32, 32, 2, 32, 32, 31);
+  g.addColorStop(0, `rgba(${rgb},0.9)`); g.addColorStop(1, `rgba(${rgb},0)`);
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+function makePool(scene, map, count) {
+  return Array.from({ length: count }, () => {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false }));
+    s.visible = false; scene.add(s);
+    return { s, v: new THREE.Vector3(), life: 0, max: 1, size: 1 };
+  });
+}
+
+// 13: غبار الركل
+function createKickDust(scene, count = 40) {
+  const pool = makePool(scene, softTexture("120,135,80"), count);
+  let next = 0;
+  return {
+    burst(pos, n = 10) {
+      for (let i = 0; i < n; i++) {
+        const p = pool[next++ % count];
+        p.s.position.set(pos.x, 0.15, pos.z);
+        p.v.set((Math.random() - 0.5) * 3, Math.random() * 2, (Math.random() - 0.5) * 3);
+        p.life = p.max = 0.4 + Math.random() * 0.3;
+        p.size = 0.25 + Math.random() * 0.25;
+        p.s.visible = true;
+      }
+    },
+    update(dt) {
+      for (const p of pool) {
+        if (p.life <= 0) continue;
+        p.life -= dt; p.v.y -= 5 * dt;
+        p.s.position.addScaledVector(p.v, dt);
+        const k = Math.max(0, p.life / p.max);
+        p.s.material.opacity = k * 0.7;
+        p.s.scale.setScalar(p.size * (2 - k));
+        p.s.visible = k > 0;
+      }
+    }
+  };
+}
+
+// 14: أثر الكرة
+function createBallTrail(scene, minSpeed = 14, count = 24) {
+  const pool = makePool(scene, softTexture("15,25,45"), count);
+  const last = new THREE.Vector3();
+  let next = 0, started = false;
+  return (ballPos, dt) => {
+    const speed = started && dt > 0 ? last.distanceTo(ballPos) / dt : 0;
+    last.copy(ballPos); started = true;
+    if (speed > minSpeed && speed < 120) { // يتجاهل إعادة الكرة للمنتصف
+      const p = pool[next++ % count];
+      p.s.position.copy(ballPos); p.life = 0.25; p.s.visible = true;
+    }
+    for (const p of pool) {
+      if (p.life <= 0) continue;
+      p.life -= dt;
+      const k = Math.max(0, p.life / 0.25);
+      p.s.material.opacity = k * 0.5;
+      p.s.scale.setScalar(0.2 + k * 0.4);
+      p.s.visible = k > 0;
+    }
+  };
+}
+
+// 15: الجمهور (يوضع خلف خطي التماس)
+function createCrowd(scene, { length = 100, z = 40, rows = 5, perRow = 80 } = {}) {
+  const total = rows * perRow * 2;
+  const mesh = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.6, 1, 0.5), new THREE.MeshLambertMaterial(), total);
+  const colors = [0x8c3b3b, 0x2f4f7f, 0xd8cbb0, 0x3f6b57, 0xb98a3e].map(h => new THREE.Color(h));
+  const seats = [];
+  for (const side of [-1, 1])
+    for (let r = 0; r < rows; r++)
+      for (let i = 0; i < perRow; i++) {
+        mesh.setColorAt(seats.length, colors[Math.floor(Math.random() * colors.length)]);
+        seats.push({ x: (i / (perRow - 1) - 0.5) * length, y: 0.5 + r * 0.8,
+                     z: side * (z + r * 1.2), phase: Math.random() * 6.28 });
+      }
+  mesh.frustumCulled = false; scene.add(mesh);
+  const d = new THREE.Object3D();
+  let time = 0, cheer = 0;
+  return {
+    goal(secs = 2.5) { cheer = secs; },
+    update(dt) {
+      time += dt; cheer = Math.max(0, cheer - dt);
+      seats.forEach((s, i) => {
+        const jump = cheer > 0 ? Math.abs(Math.sin(time * 9 + s.phase)) * 0.7
+                               : Math.sin(time * 2 + s.phase) * 0.05;
+        d.position.set(s.x, s.y + jump, s.z); d.updateMatrix();
+        mesh.setMatrixAt(i, d.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+  };
+}
+
+// 16: أبراج الإنارة (بدون Bloom ولا ظلال)
+function createStadiumLights(scene, { x = 55, z = 48, height = 24 } = {}) {
+  const pole = new THREE.MeshLambertMaterial({ color: 0x2a3442 });
+  const lamp = new THREE.MeshBasicMaterial({ color: 0xfff1cf });
+  const glow = new THREE.SpriteMaterial({ map: softTexture("255,236,190"),
+    transparent: true, depthWrite: false, opacity: 0.55, blending: THREE.AdditiveBlending });
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.5, height, 8), pole);
+    p.position.set(sx * x, height / 2, sz * z);
+    const h = new THREE.Mesh(new THREE.BoxGeometry(3, 1.5, 0.6), lamp);
+    h.position.set(sx * x, height, sz * z); h.lookAt(0, 0, 0);
+    const g = new THREE.Sprite(glow);
+    g.position.copy(h.position); g.scale.set(8, 8, 1);
+    scene.add(p, h, g);
+  }
+  for (const sx of [-1, 1]) { // ضوءان فقط للأداء
+    const l = new THREE.DirectionalLight(0xfff1dd, 0.25);
+    l.position.set(sx * x, height, 0); scene.add(l);
+  }
+}
+
+/* ===== أمر الدمج =====
+بعد إنشاء scene:
+  const dust = createKickDust(scene);
+  const trail = createBallTrail(scene);
+  const crowd = createCrowd(scene);      // غيّر length و z حسب ملعبك
+  createStadiumLights(scene);            // غيّر x و z حسب ملعبك
+داخل حلقة التحديث:
+  dust.update(dt); trail(ball.position, dt); crowd.update(dt);
+عند التسديد: dust.burst(ball.position);
+عند الهدف:  crowd.goal();
+*/
+
+// ===== دمج الإضافات =====
+(()=>{
+  const dust=createKickDust(sc,60), trail=createBallTrail(sc),
+        fans=createCrowd(sc,{length:105,z:38,perRow:84});
+  // مدرجات تحت الجمهور حتى ما يبين طاير
+  const stepM=new T.MeshLambertMaterial({color:'#39404f'});
+  for(const s of[-1,1])for(let r=1;r<5;r++){
+    const m=new T.Mesh(new T.BoxGeometry(106,.8*r,1.2),stepM);
+    m.position.set(0,.4*r,s*(38+r*1.2));sc.add(m);
+  }
+  // أبراج مجسّمة بدل المسطحة القديمة
+  for(const m of[...sc.children])if(m.material===pole||m.material===lamp)sc.remove(m);
+  createStadiumLights(sc,{x:66,z:46,height:30});
+  // زمن الحركة البطيئة حتى الأثر يبقى ظاهر بيها
+  let sdt=null;
+  if(window.slowMo){const su=slowMo.update;slowMo.update=d=>sdt=su(d)}
+  const h0=hit; hit=(p,vx,vz,vy)=>{h0(p,vx,vz,vy); if(B.y<.8)dust.burst(B,H(vx,vz)>18?16:6)};
+  const g0=goal; goal=t=>{g0(t); fans.goal()};
+  const u0=upd; upd=dt=>{u0(dt); const t=sdt??dt; dust.update(t); trail(ball.position,t); fans.update(dt)};
+})();
+})();
 </script>
 </body></html>
